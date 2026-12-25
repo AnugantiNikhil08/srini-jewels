@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { signedIn, goLogin } from '@/lib/session';
 declare const Razorpay: any;
 const money = (n: number) => `₹${n.toLocaleString('en-IN')}`;
 export default function Cart() {
@@ -9,16 +10,18 @@ export default function Cart() {
   const [busy, setBusy] = useState(false);
   const save = (c: Record<string, number>) => { localStorage.setItem('cart', JSON.stringify(c)); setCart(c); };
   useEffect(() => {
+    if (!signedIn()) return goLogin();
     const c = JSON.parse(localStorage.getItem('cart') || '{}'); setCart(c);
     const ids = Object.keys(c);
     if (ids.length) fetch(`/api/products?limit=100&ids=${ids.join(',')}`).then((r) => r.json()).then((d) => setProducts(d.products));
   }, []);
   const lines = products.filter((p) => cart[p.id]);
   async function checkout(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault(); setBusy(true); setMsg('');
+    e.preventDefault(); if (!signedIn()) return goLogin(); setBusy(true); setMsg('');
     const token = localStorage.getItem('token');
     const res = await fetch('/api/orders', { method: 'POST', headers: (token ? { Authorization: `Bearer ${token}` } : {}) as HeadersInit,
       body: JSON.stringify({ ...Object.fromEntries(new FormData(e.currentTarget) as any), items: lines.map((p) => ({ productId: p.id, quantity: cart[p.id] })) }) });
+    if (res.status === 401) return goLogin();
     const d = await res.json(); setBusy(false);
     if (!res.ok) return setMsg(d.error);
     save({});

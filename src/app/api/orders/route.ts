@@ -24,6 +24,8 @@ export async function GET(req: Request) {
 }
 export async function POST(req: Request) {
   try {
+    const u = getUser(req);
+    if (!u || !(await prisma.user.findUnique({ where: { id: u.userId } }))) return fail('Please sign in to order', 401);
     const b = await req.json();
     const { items, customerName, customerEmail, customerPhone, deliveryAddress, paymentMethod, notes } = b;
     if (!Array.isArray(items) || !items.length || !items.every((i) => i?.productId && Number.isInteger(i.quantity) && i.quantity > 0))
@@ -57,7 +59,7 @@ export async function POST(req: Request) {
         discount = Math.round(Math.min(off, Number(c.maxDiscount) || off, subtotal));
       }
       const gstAmount = Math.round((subtotal - discount) * (Number((await getContent()).gst_rate) || 0) / 100);
-      return tx.order.create({ data: { orderNumber: `ORD-${Date.now()}-${Math.floor(Math.random() * 1000)}`, userId: getUser(req)?.userId, customerName, customerEmail, customerPhone, deliveryAddress, paymentMethod, notes, subtotal, gstAmount, discount, couponCode, totalAmount: subtotal - discount + gstAmount, orderItems: { create: lines } }, include: { orderItems: true } });
+      return tx.order.create({ data: { orderNumber: `ORD-${Date.now()}-${Math.floor(Math.random() * 1000)}`, userId: u.userId, customerName, customerEmail, customerPhone, deliveryAddress, paymentMethod, notes, subtotal, gstAmount, discount, couponCode, totalAmount: subtotal - discount + gstAmount, orderItems: { create: lines } }, include: { orderItems: true } });
     });
     let razorpay;
     if (paymentMethod === 'Online') {

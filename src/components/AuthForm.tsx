@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { nextPage } from '@/lib/session';
 export default function AuthForm({ admin = false }) {
   const [join, setJoin] = useState(false);
   const [msg, setMsg] = useState('');
@@ -10,7 +11,7 @@ export default function AuthForm({ admin = false }) {
     if (!res.ok) return setMsg(d.error);
     if (admin && d.user.role !== 'admin') return setMsg('This account is not an admin.');
     localStorage.setItem('token', d.token);
-    location.href = admin ? '/admin' : '/account';
+    location.href = admin ? '/admin' : nextPage('/account');
   }
   return (
     <form onSubmit={submit} className="card max-w-sm mx-auto my-12 p-8 space-y-4">

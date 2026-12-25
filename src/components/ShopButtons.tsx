@@ -1,11 +1,13 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { signedIn, goLogin } from '@/lib/session';
 import Link from 'next/link';
 export default function ShopButtons({ id }: { id: string }) {
   const [wished, setWished] = useState(false);
   const [added, setAdded] = useState(false);
   useEffect(() => setWished(JSON.parse(localStorage.getItem('wishlist') || '[]').includes(id)), [id]);
   function add() {
+    if (!signedIn()) return goLogin();
     const cart = JSON.parse(localStorage.getItem('cart') || '{}');
     cart[id] = (cart[id] || 0) + 1; localStorage.setItem('cart', JSON.stringify(cart)); setAdded(true);
   }

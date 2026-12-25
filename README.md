@@ -11,6 +11,8 @@
 
 No Docker? Create a free PostgreSQL database (for example on Neon), put its connection string in `DATABASE_URL`, and skip step 5.
 
+Admin login (API only): admin@aura.com / Admin@123. The sample customers use the same password.
+Change or delete these accounts before going live.
 
 ## Folders
 - src/app: pages and API routes
