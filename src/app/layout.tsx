@@ -8,9 +8,9 @@ export const metadata = {
   title: 'Srini Jewellery',
   description: 'Gold and diamond jewellery with appointment booking',
   icons: {
-    icon: '/logo.png',
-    shortcut: '/logo.png',
-    apple: '/logo.png',
+    icon: '/logo.jpeg',
+    shortcut: '/logo.jpeg',
+    apple: '/logo.jpeg',
   },
 };
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
