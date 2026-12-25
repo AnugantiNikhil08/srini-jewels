@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/db';
+import { sizeKind } from '@/lib/sizes';
 import ShopButtons from '@/components/ShopButtons';
 export default async function Product({ params }: { params: { id: string } }) {
   const p = await prisma.product.findUnique({ where: { id: params.id } });
@@ -11,7 +12,7 @@ export default async function Product({ params }: { params: { id: string } }) {
       <p>{p.description}</p>
       <p className="my-4 font-serif text-2xl">₹{Number(p.price).toLocaleString('en-IN')} + GST</p>
       <p className="mb-8 text-[var(--muted)]">{p.purity}, {Number(p.weight)} g</p>
-      <ShopButtons id={p.id} />
+      <ShopButtons id={p.id} kind={sizeKind(p)} />
     </>
   );
 }

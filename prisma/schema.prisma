@@ -89,6 +89,10 @@ model MetalRate {
 // === Order Management ===
 
 model Order {
+  courierName        String?     @map("courier_name") @db.VarChar(80)
+  trackingNumber     String?     @map("tracking_number") @db.VarChar(80)
+  trackingUrl        String?     @map("tracking_url")
+  refundStatus       String?     @map("refund_status") @db.VarChar(20)
   paymentRef         String?
   paidAt             DateTime?
   couponCode         String?
@@ -117,6 +121,7 @@ model Order {
 
 // Order Items
 model OrderItem {
+  size               String?     @db.VarChar(20)
   id                 String    @id @default(uuid())
   orderId            String
   productId          String

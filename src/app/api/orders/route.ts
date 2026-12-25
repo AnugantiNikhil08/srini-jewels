@@ -3,6 +3,8 @@ import { prisma } from '@/lib/db';
 import { getContent } from '@/lib/content';
 import { notify } from '@/lib/mail';
 import { allowLogin } from '@/lib/throttle';
+import { sizeKind, sizes } from '@/lib/sizes';
+import { sendWhatsAppConfirmation } from '@/lib/whatsapp';
 import { releaseOrder } from '@/lib/orders';
 import { fail, handle, getUser, requireAdmin, generateToken, paging } from '@/lib/auth';
 
@@ -12,14 +14,15 @@ export async function GET(req: Request) {
     const s = new URL(req.url).searchParams;
     const where: any = {};
     if (s.get('status')) where.status = s.get('status');
-    if (u.role !== 'admin') where.userId = u.userId;
+    if (s.get('id')) where.id = s.get('id');
+    if (u.role !== 'admin' || s.get('mine')) where.userId = u.userId;
     else if (s.get('userId')) where.userId = s.get('userId');
     const { page, take, skip } = paging(s);
     const [orders, total] = await Promise.all([
       prisma.order.findMany({ where, take, skip, orderBy: { createdAt: 'desc' }, include: { orderItems: true } }),
       prisma.order.count({ where }),
     ]);
-    return NextResponse.json({ orders, total, page, totalPages: Math.ceil(total / take) });
+    return NextResponse.json({ orders, total, page, totalPages: Math.ceil(total / take), storeWhatsapp: (await getContent()).whatsapp_number });
   } catch (e) { return handle(e); }
 }
 export async function POST(req: Request) {
@@ -42,8 +45,10 @@ export async function POST(req: Request) {
         const r = await tx.product.updateMany({ where: { id: i.productId, isOutOfStock: false, stockQuantity: { gte: i.quantity } }, data: { stockQuantity: { decrement: i.quantity } } });
         if (!r.count) throw new Error('STOCK');
         const p = await tx.product.findUniqueOrThrow({ where: { id: i.productId } });
+        const kind = sizeKind(p), size = kind ? String(i.size || '') : null;
+        if (kind && !sizes[kind].includes(size!)) throw new Error('SIZE');
         const total = Number(p.price) * i.quantity; subtotal += total;
-        lines.push({ productId: p.id, productName: p.name, productSlug: p.slug, quantity: i.quantity, priceAtPurchase: p.price, metalWeight: p.weight, makingCharges: p.makingCharges, stoneCost: p.stoneCost, gstRate: p.gstRate, totalPrice: total });
+        lines.push({ size, productId: p.id, productName: p.name, productSlug: p.slug, quantity: i.quantity, priceAtPurchase: p.price, metalWeight: p.weight, makingCharges: p.makingCharges, stoneCost: p.stoneCost, gstRate: p.gstRate, totalPrice: total });
       }
       let discount = 0;
       const couponCode = String(b.couponCode || '').trim().toUpperCase() || null;
@@ -72,7 +77,8 @@ export async function POST(req: Request) {
       await prisma.order.update({ where: { id: order.id }, data: { paymentRef: id } });
       razorpay = { key, orderId: id, amount };
     }
+    if (paymentMethod !== 'Online') await sendWhatsAppConfirmation(order);
     await notify(customerEmail, `Order ${order.orderNumber} received`, `Total ₹${Number(order.totalAmount)} (${paymentMethod}).`);
     return NextResponse.json({ ...order, razorpay }, { status: 201 });
-  } catch (e: any) { return e.message === 'COUPON' ? fail('Coupon is invalid, expired, used up or below its minimum order') : e.message === 'STOCK' ? fail('Product unavailable or not enough stock') : handle(e); }
+  } catch (e: any) { return e.message === 'SIZE' ? fail('Choose a valid size for each ring, bangle or bracelet') : e.message === 'COUPON' ? fail('Coupon is invalid, expired, used up or below its minimum order') : e.message === 'STOCK' ? fail('Product unavailable or not enough stock') : handle(e); }
 }

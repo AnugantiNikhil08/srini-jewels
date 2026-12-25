@@ -28,6 +28,7 @@ async function clean(model: string, body: any) {
     if (data.value !== undefined && (!(data.value > 0) || (data.type === 'percentage' && data.value > 100))) throw new SyntaxError();
     if (body.usageLimit === '') data.usageLimit = null;
   }
+  if (model === 'order' && data.trackingUrl && !/^https?:\/\//i.test(data.trackingUrl)) throw new SyntaxError();
   return data;
 }
 
@@ -48,21 +49,26 @@ async function run(req: Request, { params: { model, id } }: C) {
     if (!Object.hasOwn(resources, model)) return fail('Not found', 404);
     const db = (prisma as any)[model], where = { id: id?.[0] };
     if (req.method === 'GET') {
-      const rows = await db.findMany({ take: 500 });
+      const rows = await db.findMany({ take: 500, ...(model === 'order' && { include: { orderItems: true }, orderBy: { createdAt: 'desc' } }) });
       return NextResponse.json(rows.map(({ password, ...r }: any) => r));
     }
     if (req.method === 'DELETE') {
       if (model === 'user' && where.id === me.id) return fail('You cannot delete yourself');
-      if (model === 'order' && (await db.findUnique({ where }))?.status === 'Pending') await releaseOrder(where.id!);
+      if (model === 'order') {
+        const o = await db.findUnique({ where });
+        if (o?.paidAt && o.refundStatus !== 'REFUNDED') return fail('Paid orders cannot be deleted until refunded');
+        if (['Pending', 'Confirmed'].includes(o?.status)) await releaseOrder(where.id!);
+      }
       await db.delete({ where });
     } else {
       const data = await clean(model, await req.json());
       if (model === 'user' && where.id === me.id && data.role !== 'admin') return fail('You cannot remove your own admin role');
       const old = (model === 'order' || model === 'appointment') && where.id ? await db.findUnique({ where }) : null;
       if (model === 'order' && old?.status === 'Cancelled' && data.status !== 'Cancelled') return fail('A cancelled order cannot be reopened');
+      if (model === 'order' && data.status === 'Shipped' && old?.status !== 'Shipped' && !(data.courierName && data.trackingNumber)) return fail('Enter the courier name and tracking number to mark as Shipped');
       if (model === 'order' && data.status === 'Cancelled') await releaseOrder(where.id!);
       if (req.method === 'POST') await db.create({ data }); else await db.update({ where, data });
-      if (old && data.status && data.status !== old.status) await sendMail(old.customerEmail, `Update on ${old.orderNumber || old.bookingId}`, `Status is now: ${data.status}.`);
+      if (old && data.status && data.status !== old.status) await sendMail(old.customerEmail, `Update on ${old.orderNumber || old.bookingId}`, `Status is now: ${data.status}.` + (data.status === 'Shipped' && data.trackingNumber ? ` ${data.courierName}: ${data.trackingNumber} ${data.trackingUrl || ''}` : ''));
     }
     return NextResponse.json({ ok: true });
   } catch (e: any) { return e?.name === 'PrismaClientValidationError' ? fail('A required field is missing or invalid') : handle(e); }

@@ -2,7 +2,12 @@ import './globals.css';
 import Link from 'next/link';
 import { getContent, policies } from '@/lib/content';
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Aura Jewellery', description: 'Gold and diamond jewellery with appointment booking' };
+import type { Metadata } from 'next';
+// The favicon comes from src/app/icon.svg automatically
+export async function generateMetadata(): Promise<Metadata> {
+  const c = await getContent();
+  return { title: c.store_name, description: 'Gold and diamond jewellery with appointment booking' };
+}
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const c = await getContent();
   const colors = { '--accent': c.color_accent, '--background': c.color_background, '--foreground': c.color_text } as React.CSSProperties;

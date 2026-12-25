@@ -1,6 +1,6 @@
 import { prisma } from './db';
 export const defaults: Record<string, string> = {
-  store_name: 'Aura Jewellery', announcement: 'BIS hallmarked gold and certified diamonds',
+  store_name: 'Srini Jewellery', announcement: 'BIS hallmarked gold and certified diamonds',
   hero_title: 'Gold made for the days you remember', hero_text: 'Handcrafted bridal and daily wear.', hero_image: '', logo_image: '',
   hero_button: 'Shop the collection', visit_button: 'Book a visit', bestsellers_title: 'Bestsellers',
   categories: 'Rings, Necklaces, Earrings, Bangles, Bridal Sets, Daily Wear',

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createHmac, timingSafeEqual } from 'crypto';
 import { fail, handle } from '@/lib/auth';
 import { markPaid } from '@/lib/orders';
+// markPaid() calls sendWhatsAppConfirmation() from src/lib/whatsapp.ts, once per paid order.
 // Records payments even if the customer closes the browser too early
 export async function POST(req: Request) {
   try {

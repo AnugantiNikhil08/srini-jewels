@@ -34,9 +34,14 @@ export default function Admin() {
     <label key={name} className="block text-sm">type
       <select name={name} defaultValue={value || 'percentage'} className="input-field"><option value="percentage">Percentage off</option><option value="fixed_amount">Fixed amount off</option></select>
     </label>
+  ) : type === 'courier' ? (
+    <label key={name} className="block text-sm">courier name
+      <input name={name} list="couriers" defaultValue={value || ''} className="input-field" />
+      <datalist id="couriers">{['Blue Dart', 'Sequel Logistics', 'BVC', 'Delhivery', 'DHL', 'FedEx'].map((x) => <option key={x} value={x} />)}</datalist>
+    </label>
   ) : type === 'orderstatus' ? (
     <label key={name} className="block text-sm">status
-      <select name={name} defaultValue={value} className="input-field">{['Pending', 'Crafting', 'Shipped', 'Delivered', 'Cancelled'].map((s) => <option key={s}>{s}</option>)}</select>
+      <select name={name} defaultValue={value} className="input-field">{['Pending', 'Confirmed', 'Crafting', 'Shipped', 'Delivered', 'Cancelled'].map((s) => <option key={s}>{s}</option>)}</select>
     </label>
   ) : name.startsWith('policy_') ? (
     <label key={name} className="block text-sm">{name.replace(/_/g, ' ')}<textarea name={name} rows={6} defaultValue={value} className="input-field" /></label>
@@ -76,9 +81,12 @@ export default function Admin() {
         <>
           {res.create && <button className="btn-primary mb-3" onClick={() => setEdit({})}>Add new</button>}
           {value.map((r: any) => (
-            <div key={r.id} className="flex gap-4 border-b py-3">
+            <div key={r.id} className="flex flex-wrap gap-4 border-b py-3">
               <span className="mr-auto">{r[res.title]} <span className="text-[var(--muted)]">{r.status || r.role}{tab === 'order' && ` · ${r.paymentMethod}${r.paidAt ? ', paid' : ', not paid'}`}</span>
               {r.customerPhone && <a className="underline" target="_blank" rel="noreferrer" href={`https://wa.me/${r.customerPhone.replace(/\D/g, '').replace(/^(\d{10})$/, '91$1')}?text=${encodeURIComponent(`Hello ${r.customerName}, about ${r.orderNumber || r.bookingId}: status ${r.status}.`)}`}>WhatsApp</a>}</span>
+              {tab === 'order' && <span className="w-full text-sm">{r.orderItems?.map((i: any) => `${i.productName}${i.size ? ` (size ${i.size})` : ''} x${i.quantity}`).join(', ')}</span>}
+              {r.refundStatus && <span className="font-medium">{r.refundStatus}</span>}
+              {r.refundStatus === 'REFUND_PENDING' && <button className="underline" onClick={async () => { if (confirm(`Refund ${r.orderNumber} in full?`) && await call('/api/admin/refund', 'POST', { orderId: r.id })) load(); }}>Approve refund</button>}
               <button className="underline" onClick={() => setEdit(r)}>Edit</button>
               <button className="underline" onClick={async () => { if (confirm(`Delete ${r[res.title]}?`) && await call(`/api/admin/${tab}/${r.id}`, 'DELETE')) load(); }}>Delete</button>
             </div>
