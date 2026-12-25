@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import { prisma } from '@/lib/db';
 import { fail, handle, getUser, requireAdmin, generateToken, paging } from '@/lib/auth';
 
@@ -20,6 +21,7 @@ export async function PUT(req: Request) {
         return rate ? [prisma.product.update({ where: { id: p.id }, data: { price: Math.round(Number(p.weight) * rate + Number(p.makingCharges) + Number(p.stoneCost)) } })] : [];
       }),
     ]);
+    revalidateTag('products'); revalidatePath('/', 'layout');
     return NextResponse.json({ message: 'Rates and prices updated' });
   } catch (e) { return handle(e); }
 }

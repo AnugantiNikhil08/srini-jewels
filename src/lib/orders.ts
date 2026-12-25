@@ -14,10 +14,12 @@ export const releaseOrder = (id: string, extra: Prisma.OrderWhereInput = {}) => 
 });
 export async function markPaid(paymentRef: string) {
   const r = await prisma.order.updateMany({ where: { paymentRef, paidAt: null }, data: { paidAt: new Date() } });
+  // Paid orders move to Confirmed
+  await prisma.order.updateMany({ where: { paymentRef, status: 'Pending' }, data: { status: 'Confirmed' } });
   if (!r.count) return;
   const o = await prisma.order.findFirstOrThrow({ where: { paymentRef } });
   // Money arrived after the order was cancelled: it has to go back
   if (o.status === 'Cancelled') await prisma.order.update({ where: { id: o.id }, data: { refundStatus: 'REFUND_PENDING' } });
-  else await sendWhatsAppConfirmation(o);
+  else await sendWhatsAppConfirmation(o.id);
   await notify(o.customerEmail, `Payment received for ${o.orderNumber}`, `We received ₹${Number(o.totalAmount)}. Order status: ${o.status}.`);
 }

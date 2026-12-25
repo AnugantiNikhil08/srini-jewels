@@ -1,7 +1,7 @@
 import './globals.css';
 import Link from 'next/link';
 import { getContent, policies } from '@/lib/content';
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 import type { Metadata } from 'next';
 // The favicon comes from src/app/icon.svg automatically
 export async function generateMetadata(): Promise<Metadata> {
@@ -16,7 +16,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <head><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Figtree:wght@400;500;600&display=swap" /></head>
       <body className="font-sans antialiased bg-[var(--background)] text-[var(--foreground)]">
         <p className="text-center text-sm py-2 bg-[var(--accent)] text-white">{c.announcement}</p>
-        <nav className="wrap flex flex-wrap gap-6 py-5 border-b border-[var(--border)]"><Link href="/" className="font-serif text-2xl mr-auto">{c.logo_image ? <img src={c.logo_image} alt={c.store_name} className="h-12 w-auto" /> : c.store_name}</Link><Link href="/shop">Shop</Link><Link href="/book-appointment">{c.visit_button}</Link><Link href="/wishlist">Wishlist</Link><Link href="/cart">Cart</Link><Link href="/account">Account</Link></nav>
+        <nav className="wrap flex flex-wrap gap-6 py-5 border-b border-[var(--border)]"><Link href="/" className="font-serif text-2xl mr-auto">{c.logo_image ? <img src={c.logo_image} alt={c.store_name} className="h-12 w-auto" /> : c.store_name}</Link><Link href="/shop">Shop</Link><Link href="/book-appointment">{c.visit_button}</Link><Link href="/wishlist">Wishlist</Link><Link href="/cart">Cart</Link><Link href="/orders">My Orders</Link><Link href="/account">Account</Link></nav>
         <main className="wrap pb-16">{children}</main>
         <footer className="wrap py-10 border-t border-[var(--border)] text-sm"><p>{c.footer_text}</p><p>{c.store_address}</p>{c.whatsapp_number && <a className="underline" href={`https://wa.me/${c.whatsapp_number.replace(/\D/g, '')}`}>WhatsApp us: {c.whatsapp_number}</a>}
           <div className="flex flex-wrap gap-4 mt-4">{Object.entries(policies).map(([k, v]) => <Link key={k} href={`/policy/${k}`}>{v}</Link>)}</div></footer>

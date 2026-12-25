@@ -9,3 +9,13 @@ ALTER TABLE "Order" ADD COLUMN IF NOT EXISTS "courier_name" VARCHAR(80);
 ALTER TABLE "Order" ADD COLUMN IF NOT EXISTS "tracking_number" VARCHAR(80);
 ALTER TABLE "Order" ADD COLUMN IF NOT EXISTS "tracking_url" TEXT;
 ALTER TABLE "Order" ADD COLUMN IF NOT EXISTS "refund_status" VARCHAR(20);
+CREATE TABLE IF NOT EXISTS "CartItem" (
+  "id" TEXT PRIMARY KEY,
+  "userId" TEXT NOT NULL REFERENCES "User"("id") ON DELETE CASCADE,
+  "productId" TEXT NOT NULL REFERENCES "Product"("id") ON DELETE CASCADE,
+  "size" VARCHAR(20) NOT NULL DEFAULT '',
+  "quantity" INTEGER NOT NULL,
+  "expiresAt" TIMESTAMP(3) NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS "CartItem_userId_productId_size_key" ON "CartItem"("userId", "productId", "size");
+CREATE INDEX IF NOT EXISTS "CartItem_productId_expiresAt_idx" ON "CartItem"("productId", "expiresAt");

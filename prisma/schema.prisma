@@ -15,6 +15,7 @@ datasource db {
 
 // Users - both customers and admins
 model User {
+  cartItems  CartItem[]
   id                        String        @id @default(uuid())
   name                      String?
   email                     String        @unique
@@ -50,6 +51,7 @@ model CustomerProfile {
 // === Product Catalog ===
 
 model Product {
+  cartItems  CartItem[]
   id                 String    @id @default(uuid())
   name               String
   slug               String    @unique
@@ -196,4 +198,18 @@ model Image {
   data      Bytes
   mimeType  String
   createdAt DateTime @default(now())
+}
+
+model CartItem {
+  id        String   @id @default(uuid())
+  userId    String
+  productId String
+  size      String   @default("") @db.VarChar(20)
+  quantity  Int
+  expiresAt DateTime
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId, size])
+  @@index([productId, expiresAt])
 }

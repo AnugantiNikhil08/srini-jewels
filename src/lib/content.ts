@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { prisma } from './db';
 export const defaults: Record<string, string> = {
   store_name: 'Srini Jewellery', announcement: 'BIS hallmarked gold and certified diamonds',
@@ -9,8 +10,9 @@ export const defaults: Record<string, string> = {
 };
 export const policies: Record<string, string> = { shipping: 'Shipping policy', returns: 'Returns and exchange', refunds: 'Cancellation and refunds', privacy: 'Privacy policy', terms: 'Terms of service' };
 for (const k in policies) defaults[`policy_${k}`] = 'This policy is being updated. Please contact the store for details.';
-export async function getContent() {
-  const rows = await prisma.storeSetting.findMany();
+// cache(): layout and page share one query per request
+export const getContent = cache(async () => {
+  const rows = await prisma.storeSetting.findMany({ where: { key: { in: Object.keys(defaults) } }, select: { key: true, value: true } });
   return { ...defaults, ...Object.fromEntries(rows.filter((r) => r.key in defaults).map((r) => [r.key, r.value])) };
-}
+});
 export const list = (s: string) => s.split(',').map((x) => x.trim()).filter(Boolean);

@@ -1,7 +1,8 @@
-import { prisma } from '@/lib/db';
+import { listProducts } from '@/lib/catalog';
 import { getContent, list } from '@/lib/content';
 import ProductCard from '@/components/ProductCard';
-export const dynamic = 'force-dynamic';
+// Search filters make this page per-request; the product query itself is cached for 60 seconds
+export const revalidate = 60;
 export default async function Shop({ searchParams: q }: { searchParams: Record<string, string> }) {
   const c = await getContent();
   const where: any = {};
@@ -10,7 +11,7 @@ export default async function Shop({ searchParams: q }: { searchParams: Record<s
   if (q.inStock) { where.stockQuantity = { gt: 0 }; where.isOutOfStock = false; }
   if (q.q) where.OR = ['name', 'description', 'category'].map((k) => ({ [k]: { contains: q.q, mode: 'insensitive' } }));
   const orderBy: any = q.sort === 'low' ? { price: 'asc' } : q.sort === 'high' ? { price: 'desc' } : { createdAt: 'desc' };
-  const products = await prisma.product.findMany({ where, orderBy });
+  const products = await listProducts(where, orderBy, 200);
   const select = (name: string, all: string, opts: string[][]) => (
     <select key={`${name}-${q[name]}`} name={name} defaultValue={q[name] || ''} aria-label={all} className="input-field !w-auto">
       <option value="">{all}</option>{opts.map(([v, l = v]) => <option key={v} value={v}>{l}</option>)}

@@ -1,10 +1,10 @@
 import Link from 'next/link';
-import { prisma } from '@/lib/db';
+import { listProducts } from '@/lib/catalog';
 import { getContent, list } from '@/lib/content';
 import ProductCard from '@/components/ProductCard';
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 export default async function Home() {
-  const featured = await prisma.product.findMany({ where: { isFeatured: true }, take: 8 });
+  const featured = await listProducts({ isFeatured: true }, { createdAt: 'desc' }, 8);
   const c = await getContent();
   return (
     <>

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import { hash } from 'bcryptjs';
 import { prisma } from '@/lib/db';
 import { fail, handle, getUser, requireAdmin } from '@/lib/auth';
@@ -43,6 +44,7 @@ async function run(req: Request, { params: { model, id } }: C) {
         const body = await req.json();
         await prisma.$transaction(Object.keys(defaults).filter((k) => typeof body[k] === 'string').map((key) =>
           prisma.storeSetting.upsert({ where: { key }, create: { key, value: body[key] }, update: { value: body[key] } })));
+        revalidatePath('/', 'layout');
       }
       return NextResponse.json(await getContent());
     }
@@ -70,6 +72,7 @@ async function run(req: Request, { params: { model, id } }: C) {
       if (req.method === 'POST') await db.create({ data }); else await db.update({ where, data });
       if (old && data.status && data.status !== old.status) await sendMail(old.customerEmail, `Update on ${old.orderNumber || old.bookingId}`, `Status is now: ${data.status}.` + (data.status === 'Shipped' && data.trackingNumber ? ` ${data.courierName}: ${data.trackingNumber} ${data.trackingUrl || ''}` : ''));
     }
+    if (model === 'product') { revalidateTag('products'); revalidatePath('/', 'layout'); }
     return NextResponse.json({ ok: true });
   } catch (e: any) { return e?.name === 'PrismaClientValidationError' ? fail('A required field is missing or invalid') : handle(e); }
 }
