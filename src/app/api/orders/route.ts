@@ -1,0 +1,76 @@
+import { NextResponse } from 'next/server';
+import { prisma } from '@/lib/db';
+import { getContent } from '@/lib/content';
+import { notify } from '@/lib/mail';
+import { allowLogin } from '@/lib/throttle';
+import { releaseOrder } from '@/lib/orders';
+import { fail, handle, getUser, requireAdmin, generateToken, paging } from '@/lib/auth';
+
+export async function GET(req: Request) {
+  const u = getUser(req); if (!u) return fail('Unauthorized', 401);
+  try {
+    const s = new URL(req.url).searchParams;
+    const where: any = {};
+    if (s.get('status')) where.status = s.get('status');
+    if (u.role !== 'admin') where.userId = u.userId;
+    else if (s.get('userId')) where.userId = s.get('userId');
+    const { page, take, skip } = paging(s);
+    const [orders, total] = await Promise.all([
+      prisma.order.findMany({ where, take, skip, orderBy: { createdAt: 'desc' }, include: { orderItems: true } }),
+      prisma.order.count({ where }),
+    ]);
+    return NextResponse.json({ orders, total, page, totalPages: Math.ceil(total / take) });
+  } catch (e) { return handle(e); }
+}
+export async function POST(req: Request) {
+  try {
+    const b = await req.json();
+    const { items, customerName, customerEmail, customerPhone, deliveryAddress, paymentMethod, notes } = b;
+    if (!Array.isArray(items) || !items.length || !items.every((i) => i?.productId && Number.isInteger(i.quantity) && i.quantity > 0))
+      return fail('Items need a productId and a positive whole quantity');
+    if (!customerName || !customerEmail || !paymentMethod) return fail('Name, email and payment method are required');
+    if (!['Cash on Delivery', 'Online'].includes(paymentMethod)) return fail('Choose a payment method');
+    const key = process.env.RAZORPAY_KEY_ID, secret = process.env.RAZORPAY_KEY_SECRET;
+    if (paymentMethod === 'Online' && !(key && secret)) return fail('Online payment is not available yet. Choose cash on delivery.');
+    if (!(await allowLogin(`form:${String(customerEmail).toLowerCase()}`, req))) return fail('Too many requests. Try again in 15 minutes.', 429);
+    // all or nothing: stock only drops if the order is saved
+    const order = await prisma.$transaction(async (tx) => {
+      let subtotal = 0; const lines = [];
+      for (const i of items) {
+        const r = await tx.product.updateMany({ where: { id: i.productId, isOutOfStock: false, stockQuantity: { gte: i.quantity } }, data: { stockQuantity: { decrement: i.quantity } } });
+        if (!r.count) throw new Error('STOCK');
+        const p = await tx.product.findUniqueOrThrow({ where: { id: i.productId } });
+        const total = Number(p.price) * i.quantity; subtotal += total;
+        lines.push({ productId: p.id, productName: p.name, productSlug: p.slug, quantity: i.quantity, priceAtPurchase: p.price, metalWeight: p.weight, makingCharges: p.makingCharges, stoneCost: p.stoneCost, gstRate: p.gstRate, totalPrice: total });
+      }
+      let discount = 0;
+      const couponCode = String(b.couponCode || '').trim().toUpperCase() || null;
+      if (couponCode) {
+        // One statement checks and uses the coupon, so a usage limit can't be overrun
+        const [c] = await tx.$queryRaw<any[]>`UPDATE "Coupon" SET "usedCount" = "usedCount" + 1
+          WHERE upper(trim(code)) = ${couponCode} AND "isActive" AND "startsAt" <= timezone('utc', now())
+          AND ("endsAt" IS NULL OR "endsAt" + interval '1 day' > timezone('utc', now()))
+          AND ("usageLimit" IS NULL OR "usedCount" < "usageLimit") AND "minOrderValue" <= ${subtotal}::numeric
+          RETURNING type, value, "maxDiscount"`;
+        if (!c) throw new Error('COUPON');
+        const off = c.type === 'percentage' ? (subtotal * Number(c.value)) / 100 : Number(c.value);
+        discount = Math.round(Math.min(off, Number(c.maxDiscount) || off, subtotal));
+      }
+      const gstAmount = Math.round((subtotal - discount) * (Number((await getContent()).gst_rate) || 0) / 100);
+      return tx.order.create({ data: { orderNumber: `ORD-${Date.now()}-${Math.floor(Math.random() * 1000)}`, userId: getUser(req)?.userId, customerName, customerEmail, customerPhone, deliveryAddress, paymentMethod, notes, subtotal, gstAmount, discount, couponCode, totalAmount: subtotal - discount + gstAmount, orderItems: { create: lines } }, include: { orderItems: true } });
+    });
+    let razorpay;
+    if (paymentMethod === 'Online') {
+      const amount = Math.round(Number(order.totalAmount) * 100);
+      const r = await fetch(`${process.env.RAZORPAY_API_URL || 'https://api.razorpay.com'}/v1/orders`, { method: 'POST',
+        headers: { Authorization: `Basic ${Buffer.from(`${key}:${secret}`).toString('base64')}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ amount, currency: 'INR', receipt: order.orderNumber.slice(0, 40) }) }).catch(() => null);
+      if (!r?.ok) { await releaseOrder(order.id); return fail('Could not start the payment. Please try again.', 502); }
+      const { id } = await r.json();
+      await prisma.order.update({ where: { id: order.id }, data: { paymentRef: id } });
+      razorpay = { key, orderId: id, amount };
+    }
+    await notify(customerEmail, `Order ${order.orderNumber} received`, `Total ₹${Number(order.totalAmount)} (${paymentMethod}).`);
+    return NextResponse.json({ ...order, razorpay }, { status: 201 });
+  } catch (e: any) { return e.message === 'COUPON' ? fail('Coupon is invalid, expired, used up or below its minimum order') : e.message === 'STOCK' ? fail('Product unavailable or not enough stock') : handle(e); }
+}

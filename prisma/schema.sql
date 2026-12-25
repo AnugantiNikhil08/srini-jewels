@@ -1,0 +1,127 @@
+CREATE TABLE "User" (
+  "id" TEXT NOT NULL PRIMARY KEY,
+  "name" TEXT,
+  "email" TEXT NOT NULL UNIQUE,
+  "password" TEXT NOT NULL,
+  "role" TEXT NOT NULL DEFAULT 'customer',
+  "emailVerified" TIMESTAMP(3) DEFAULT CURRENT_TIMESTAMP,
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE "CustomerProfile" (
+  "id" TEXT NOT NULL PRIMARY KEY,
+  "userId" TEXT NOT NULL UNIQUE,
+  "phone" TEXT,
+  "address" TEXT,
+  "city" TEXT,
+  "postalCode" TEXT,
+  "wishlist" TEXT[],
+  "totalSpent" DECIMAL(65,30) NOT NULL DEFAULT 0,
+  "totalOrders" INTEGER NOT NULL DEFAULT 0,
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE "Product" (
+  "id" TEXT NOT NULL PRIMARY KEY,
+  "name" TEXT NOT NULL,
+  "slug" TEXT NOT NULL UNIQUE,
+  "category" TEXT NOT NULL,
+  "subcategory" TEXT,
+  "description" TEXT,
+  "price" DECIMAL(65,30) NOT NULL,
+  "currency" TEXT NOT NULL DEFAULT 'INR',
+  "metalType" TEXT NOT NULL,
+  "purity" TEXT NOT NULL,
+  "weight" DECIMAL(65,30) NOT NULL,
+  "makingCharges" DECIMAL(65,30) NOT NULL,
+  "stoneCost" DECIMAL(65,30) NOT NULL,
+  "gstRate" DECIMAL(65,30) NOT NULL DEFAULT 3,
+  "sku" TEXT NOT NULL UNIQUE,
+  "imageUrls" TEXT[],
+  "isFeatured" BOOLEAN NOT NULL DEFAULT false,
+  "isOutOfStock" BOOLEAN NOT NULL DEFAULT false,
+  "stockQuantity" INTEGER NOT NULL DEFAULT 100,
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE "MetalRate" (
+  "id" TEXT NOT NULL PRIMARY KEY,
+  "metalType" TEXT NOT NULL UNIQUE,
+  "pricePerGram" DECIMAL(65,30) NOT NULL,
+  "effectiveFrom" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE "Order" (
+  "id" TEXT NOT NULL PRIMARY KEY,
+  "orderNumber" TEXT NOT NULL UNIQUE,
+  "userId" TEXT,
+  "customerName" TEXT,
+  "customerEmail" TEXT,
+  "customerPhone" TEXT,
+  "status" TEXT NOT NULL DEFAULT 'Pending',
+  "paymentMethod" TEXT NOT NULL,
+  "subtotal" DECIMAL(65,30) NOT NULL,
+  "gstAmount" DECIMAL(65,30) NOT NULL,
+  "totalAmount" DECIMAL(65,30) NOT NULL,
+  "deliveryAddress" TEXT,
+  "pickup" BOOLEAN NOT NULL DEFAULT false,
+  "notes" TEXT,
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE "OrderItem" (
+  "id" TEXT NOT NULL PRIMARY KEY,
+  "orderId" TEXT NOT NULL,
+  "productId" TEXT NOT NULL,
+  "productName" TEXT NOT NULL,
+  "productSlug" TEXT NOT NULL,
+  "quantity" INTEGER NOT NULL DEFAULT 1,
+  "priceAtPurchase" DECIMAL(65,30) NOT NULL,
+  "metalWeight" DECIMAL(65,30) NOT NULL,
+  "makingCharges" DECIMAL(65,30) NOT NULL,
+  "stoneCost" DECIMAL(65,30) NOT NULL,
+  "gstRate" DECIMAL(65,30) NOT NULL,
+  "totalPrice" DECIMAL(65,30) NOT NULL
+);
+CREATE TABLE "Appointment" (
+  "id" TEXT NOT NULL PRIMARY KEY,
+  "bookingId" TEXT NOT NULL UNIQUE,
+  "userId" TEXT,
+  "customerName" TEXT,
+  "customerEmail" TEXT,
+  "customerPhone" TEXT,
+  "bookingType" TEXT NOT NULL,
+  "preferredDate" TIMESTAMP(3) NOT NULL,
+  "preferredTime" TEXT NOT NULL,
+  "status" TEXT NOT NULL DEFAULT 'Pending',
+  "referenceImage" TEXT,
+  "notes" TEXT,
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE "Coupon" (
+  "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "id" TEXT NOT NULL PRIMARY KEY,
+  "code" TEXT NOT NULL UNIQUE,
+  "type" TEXT NOT NULL,
+  "value" DECIMAL(65,30) NOT NULL,
+  "minOrderValue" DECIMAL(65,30) NOT NULL,
+  "maxDiscount" DECIMAL(65,30) NOT NULL,
+  "usageLimit" INTEGER,
+  "usedCount" INTEGER NOT NULL DEFAULT 0,
+  "isActive" BOOLEAN NOT NULL DEFAULT true,
+  "startsAt" TIMESTAMP(3) NOT NULL,
+  "endsAt" TIMESTAMP(3),
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE "StoreSetting" (
+  "id" TEXT NOT NULL PRIMARY KEY,
+  "key" TEXT NOT NULL UNIQUE,
+  "value" TEXT NOT NULL,
+  "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+ALTER TABLE "CustomerProfile" ADD FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "Order" ADD FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "OrderItem" ADD FOREIGN KEY ("orderId") REFERENCES "Order"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "OrderItem" ADD FOREIGN KEY ("productId") REFERENCES "Product"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Appointment" ADD FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;

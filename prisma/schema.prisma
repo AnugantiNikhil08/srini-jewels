@@ -1,0 +1,194 @@
+// prisma/schema.prisma
+// Database schema for Aura Jewellery E-Commerce
+
+generator client {
+  provider   = "prisma-client-js"
+  engineType = "client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// === Core Tables ===
+
+// Users - both customers and admins
+model User {
+  id                        String        @id @default(uuid())
+  name                      String?
+  email                     String        @unique
+  password                  String        // hashed password
+  role                      String        @default("customer") // "customer" | "admin"
+  emailVerified             DateTime?     @default(now())
+  createdAt                 DateTime      @default(now())
+  updatedAt                 DateTime      @default(now()) @updatedAt
+
+  // Relations
+  orders                    Order[]
+  appointments              Appointment[]
+  customerProfile           CustomerProfile?
+}
+
+// Customer Profile extension
+model CustomerProfile {
+  id                 String    @id @default(uuid())
+  userId             String    @unique
+  phone              String?
+  address            String?
+  city               String?
+  postalCode         String?
+  wishlist           String[]  // product IDs
+  totalSpent         Decimal   @default(0)
+  totalOrders        Int       @default(0)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @default(now()) @updatedAt
+
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// === Product Catalog ===
+
+model Product {
+  id                 String    @id @default(uuid())
+  name               String
+  slug               String    @unique
+  category           String      // "Rings", "Necklaces", "Earrings", "Bangles", "Bridal Sets", "Daily Wear"
+  subcategory        String?   // e.g., "22K Gold", "18K Gold", "Rose Gold", "Diamond", "Silver"
+  description        String?
+  price              Decimal   // Base price before rate recalculation
+  currency           String    @default("INR")
+  metalType          String      // "22K Gold", "18K Gold", "Rose Gold", "Silver", "Platinum"
+  purity             String    // "22K", "18K", "14K", etc.
+  weight             Decimal     // in grams
+  makingCharges      Decimal     // making charges
+  stoneCost          Decimal     // cost of stones/gems
+  gstRate            Decimal     @default(3)  // GST percentage
+  sku                String      @unique
+  imageUrls          String[]    // multiple image URLs
+  isFeatured         Boolean     @default(false)
+  isOutOfStock        Boolean     @default(false)
+  stockQuantity       Int         @default(100)
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @default(now()) @updatedAt
+
+  // Relations
+  orderItems         OrderItem[]
+}
+
+// Metal Rates - live updating rates
+model MetalRate {
+  id                 String    @id @default(uuid())
+  metalType          String @unique      // "22K Gold", "18K Gold", "Silver"
+  pricePerGram       Decimal     // current rate per gram
+  effectiveFrom        DateTime    @default(now())
+  createdAt           DateTime    @default(now())
+
+}
+
+// === Order Management ===
+
+model Order {
+  paymentRef         String?
+  paidAt             DateTime?
+  couponCode         String?
+  discount           Decimal     @default(0)
+  id                 String    @id @default(uuid())
+  orderNumber        String    @unique      // e.g., "ORD-20240115-001"
+  userId             String?
+  customerName       String?
+  customerEmail      String?
+  customerPhone      String?
+  status               String      @default("Pending") // "Pending" | "Crafting" | "Shipped" | "Delivered" | "Cancelled"
+  paymentMethod      String      // "UPI", "Card", "NetBanking", "Cash on Delivery", "Advance Booking"
+  subtotal           Decimal
+  gstAmount          Decimal
+  totalAmount        Decimal
+  deliveryAddress    String?
+  pickup             Boolean     @default(false)
+  notes              String?
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @default(now()) @updatedAt
+
+  // Relations
+  user                User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  orderItems         OrderItem[]
+}
+
+// Order Items
+model OrderItem {
+  id                 String    @id @default(uuid())
+  orderId            String
+  productId          String
+  productName        String
+  productSlug        String
+  quantity           Int       @default(1)
+  priceAtPurchase    Decimal   // price when order was placed
+  metalWeight        Decimal     // weight in grams at purchase
+  makingCharges      Decimal
+  stoneCost          Decimal
+  gstRate            Decimal
+  totalPrice         Decimal
+
+  // Relations
+  order              Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product             Product     @relation(fields: [productId], references: [id], onDelete: Restrict)
+}
+
+// === Appointment Booking ===
+
+model Appointment {
+  id                 String    @id @default(uuid())
+  bookingId          String    @unique      // e.g., "BK-20240115-001"
+  userId             String?   // null for walk-ins/guests
+  customerName       String?
+  customerEmail      String?
+  customerPhone      String?
+  bookingType        String      // "In-Store Visit", "Live Video Call", "Custom Design Inquiry"
+  preferredDate      DateTime
+  preferredTime      String      // e.g., "11:00 AM", "3:00 PM"
+  status              String      @default("Pending") // "Pending" | "Confirmed" | "Rescheduled" | "Completed" | "Cancelled"
+  referenceImage     String?     // URL for custom design
+  notes              String?
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @default(now()) @updatedAt
+
+  // Relations
+  user                User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+}
+
+// === Coupons & Promotions ===
+
+model Coupon {
+  updatedAt          DateTime    @default(now()) @updatedAt
+  id                 String    @id @default(uuid())
+  code               String    @unique      // e.g., "WELCOME10", "DIWALI20"
+  type               String      // "percentage" | "fixed_amount"
+  value              Decimal     // discount value
+  minOrderValue      Decimal     // minimum order to apply
+  maxDiscount        Decimal     // cap on discount
+  usageLimit         Int?       // total uses allowed
+  usedCount          Int       @default(0)
+  isActive            Boolean     @default(true)
+  startsAt           DateTime
+  endsAt              DateTime?
+  createdAt           DateTime    @default(now())
+
+}
+
+// === Store Settings ===
+
+model StoreSetting {
+  id                 String    @id @default(uuid())
+  key                String    @unique      // e.g., "gst_rate", "whatsapp_number", "store_name", "store_address"
+  value              String
+  updatedAt           DateTime    @default(now()) @updatedAt
+
+}
+
+model Image {
+  id        String   @id @default(uuid())
+  data      Bytes
+  mimeType  String
+  createdAt DateTime @default(now())
+}

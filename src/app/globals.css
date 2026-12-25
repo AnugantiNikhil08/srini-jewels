@@ -1,0 +1,117 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Custom luxury typography and color variables */
+
+:root {
+  --background: #FAF9F6;
+  --foreground: #1A1A1A;
+  --muted: #888888;
+  --accent: #C6A87C;
+  --accent-light: #D4BC9B;
+  --card: #FFFFFF;
+  --border: #E5E5E5;
+}
+
+/* Dark mode support */
+[data-mode="dark"] {
+  --background: #121212;
+  --foreground: #FAF9F6;
+  --muted: #666666;
+  --accent: #C6A87C;
+  --accent-light: #D4BC9B;
+  --card: #1E1E1E;
+  --border: #333333;
+}
+
+/* Luxury typography */
+@layer base {
+  h1 { @apply text-4xl md:text-5xl lg:text-6xl font-serif font-medium tracking-tight; }
+  h2 { @apply text-3xl md:text-4xl lg:text-5xl font-serif font-medium tracking-tight; }
+  h3 { @apply text-2xl md:text-3xl lg:text-4xl font-serif font-medium; }
+  h4 { @apply text-xl md:text-2xl font-serif font-medium; }
+
+  p { @apply text-base leading-relaxed; }
+
+  /* Body text */
+  body { @apply font-sans; }
+}
+
+/* Custom components */
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center justify-center rounded-md
+           font-medium transition-colors focus-visible:outline-none
+           focus-visible:ring-2 focus-visible:ring-[var(--accent)]
+           focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none;
+    background-color: var(--foreground);
+    color: var(--background);
+    padding: 12px 24px;
+    gap: 8px;
+  }
+
+  .btn-primary:hover {
+    background-color: #333333;
+    transform: translateY(-1px);
+  }
+
+  .btn-outline {
+    @apply inline-flex items-center justify-center rounded-md
+           font-medium border-2 border-[var(--accent)]
+            transition-colors
+           focus-visible:outline-none
+           focus-visible:ring-2 focus-visible:ring-[var(--accent)]
+           focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none;
+    background: transparent;
+    color: var(--foreground);
+    padding: 12px 24px;
+    gap: 8px;
+  }
+
+  .btn-outline:hover {
+    background-color: var(--foreground);
+    color: var(--background);
+  }
+
+  .input-field {
+    @apply w-full rounded-md border border-[var(--border)]
+           px-4 py-3 transition-colors
+           focus-visible:outline-none
+           focus-visible:ring-2 focus-visible:ring-[var(--accent)]
+           focus-visible:ring-offset-2 bg-[var(--card)]
+           text-[var(--foreground)] placeholder-[var(--muted)];
+  }
+
+  .select-field {
+    @apply w-full rounded-md border px-4 py-3
+           
+           
+           pr-4
+           cursor-pointer;
+  }
+
+  .badge {
+    @apply inline-flex items-center rounded-full
+           text-xs font-medium
+           px-3 py-1.5;
+  }
+
+  .card {
+    @apply bg-[var(--card)] rounded-lg border
+           border-[var(--border)] shadow-sm
+           transition-all hover:shadow-md;
+  }
+
+  .section-padding {
+    @apply py-16 md:py-24 lg:py-32;
+  }
+
+  .wrap {
+    @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
+  }
+}
+h1, h2, .font-serif { font-family: Marcellus, Georgia, serif; }
+body { font-family: Figtree, system-ui, sans-serif; }
+.btn-primary { background-color: var(--accent); color: #fff; }
+.btn-primary:hover { background-color: var(--accent); filter: brightness(1.15); }
