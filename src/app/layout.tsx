@@ -4,10 +4,15 @@ import { getContent, policies } from '@/lib/content';
 export const revalidate = 60;
 import type { Metadata } from 'next';
 // The favicon comes from src/app/icon.svg automatically
-export async function generateMetadata(): Promise<Metadata> {
-  const c = await getContent();
-  return { title: c.store_name, description: 'Gold and diamond jewellery with appointment booking' };
-}
+export const metadata = {
+  title: 'Srini Jewellery',
+  description: 'Gold and diamond jewellery with appointment booking',
+  icons: {
+    icon: '/logo.png',
+    shortcut: '/logo.png',
+    apple: '/logo.png',
+  },
+};
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const c = await getContent();
   const colors = { '--accent': c.color_accent, '--background': c.color_background, '--foreground': c.color_text } as React.CSSProperties;
