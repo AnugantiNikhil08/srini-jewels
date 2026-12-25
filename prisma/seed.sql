@@ -2,7 +2,6 @@
 -- Database seed data for Aura Jewellery E-Commerce
 -- Run after migrating: prisma migrate dev --seed
 
--- 1. Admin User (password: Admin@123 hashed with bcrypt)
 INSERT INTO "User" ("id", "name", "email", "password", "role", "emailVerified", "createdAt", "updatedAt") VALUES
 ('user-admin-001', 'Aura Admin', 'admin@aura.com', '$2b$12$b6sCbIIMhcaHHXsbSrFfhuN9wq3F09HuzNG9e.wWLVTjZgnF8/.qi', 'admin', NOW(), NOW(), NOW()),
 ('user-cust-001', 'Priya Sharma', 'priya.sharma@email.com', '$2b$12$b6sCbIIMhcaHHXsbSrFfhuN9wq3F09HuzNG9e.wWLVTjZgnF8/.qi', 'customer', NOW(), NOW(), NOW()),
