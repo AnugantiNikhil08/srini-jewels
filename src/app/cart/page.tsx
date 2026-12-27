@@ -8,6 +8,7 @@ export default function Cart() {
   const [items, setItems] = useState<any[] | null>(null);
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
+  const [profile, setProfile] = useState<Record<string, string> | null>(null);
   const api = (url: string, method = 'GET', body?: object) => fetch(url, { method, headers: authHeaders(), body: body && JSON.stringify(body) });
   const load = useCallback(async () => {
     const r = await api('/api/cart');
@@ -16,6 +17,7 @@ export default function Cart() {
   }, []);
   useEffect(() => {
     if (!signedIn()) return goLogin();
+    fetch('/api/profile', { headers: authHeaders() }).then((r) => (r.ok ? r.json() : {})).catch(() => ({})).then(setProfile);
     (async () => {
       // Move a cart saved by the previous version to the server, once
       const old = JSON.parse(localStorage.getItem('cart') || '{}'); localStorage.removeItem('cart');
@@ -68,23 +70,23 @@ export default function Cart() {
         <div key={i.id} className="flex gap-3 items-center border-b pb-3">
           <img src={i.product.imageUrls[0] || '/logo.jpeg'} alt="" loading="lazy" className="w-16 h-16 object-cover rounded border" />
           <span className="mr-auto">{i.product.name}{i.size && `, size ${i.size}`}<br />{money(Number(i.product.price))}
-            <span className="block text-xs">{new Date(i.expiresAt) > new Date() ? `Held until ${new Date(i.expiresAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}` : 'Hold expired. Others can now buy this.'}</span></span>
+            <span className="block text-xs">{new Date(i.reservedUntil) > new Date() ? `Held until ${new Date(i.reservedUntil).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}` : 'Hold expired. Others can now buy this.'}</span></span>
           <input type="number" min={1} max={10} aria-label={`Quantity of ${i.product.name}`} value={i.quantity} className="input-field !w-20"
             onChange={(e) => { const quantity = Math.floor(+e.target.value); if (quantity >= 1) change(items.map((x) => (x.id === i.id ? { ...x, quantity } : x)), '/api/cart', 'POST', { productId: i.productId, size: i.size, quantity }); }} />
           <button className="underline" onClick={() => change(items.filter((x) => x.id !== i.id), `/api/cart?id=${i.id}`, 'DELETE')}>Remove</button>
         </div>
       ))}
-      {items && items.length > 0 ? (
+      {items && items.length > 0 && profile ? (
         <form onSubmit={checkout} className="space-y-3">
           <p>Subtotal {money(items.reduce((t, i) => t + Number(i.product.price) * i.quantity, 0))}, plus GST</p>
-          {[['customerName', 'Name'], ['customerEmail', 'Email', 'email'], ['customerPhone', 'WhatsApp number', 'tel'], ['deliveryAddress', 'Delivery address'], ['couponCode', 'Coupon code (optional)']].map(([n, l, t = 'text']) => (
-            <label key={n} className="block text-sm">{l}<input name={n} type={t} required={n !== 'couponCode'} className="input-field" /></label>
+          {[['customerName', 'Name'], ['customerEmail', 'Email', 'email'], ['customerPhone', 'WhatsApp number', 'tel'], ['address', 'Address'], ['city', 'City'], ['state', 'State'], ['pincode', 'Pincode'], ['couponCode', 'Coupon code (optional)']].map(([n, l, t = 'text']) => (
+            <label key={n} className="block text-sm">{l}<input name={n} type={t} defaultValue={profile[n] || ''} required={n !== 'couponCode'} className="input-field" /></label>
           ))}
           <label className="block text-sm">Payment<select name="paymentMethod" className="input-field"><option>Cash on Delivery</option><option value="Online">Pay online (UPI, card, net banking)</option></select></label>
           <p className="text-xs">By ordering you agree to receive order updates on WhatsApp.</p>
           <button disabled={busy || pending > 0} className="btn-primary">Place order</button>
         </form>
-      ) : <p>{items ? 'Your cart is empty.' : 'Loading…'}</p>}
+      ) : <p>{items && !items.length ? 'Your cart is empty.' : 'Loading…'}</p>}
       <p role="status">{msg}</p>
     </div>
   );

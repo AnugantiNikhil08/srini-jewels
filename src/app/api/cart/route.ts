@@ -28,10 +28,10 @@ export async function POST(req: Request) {
       const mine = await tx.cartItem.findMany({ where: { userId: u.userId, productId } });
       const current = mine.find((i) => i.size === size);
       const wanted = add ? (current?.quantity || 0) + quantity : quantity;
-      const others = mine.filter((i) => i.size !== size && i.expiresAt > new Date()).reduce((t, i) => t + i.quantity, 0);
+      const others = mine.filter((i) => i.size !== size && i.reservedUntil > new Date()).reduce((t, i) => t + i.quantity, 0);
       if (wanted > 10 || wanted + others > available) return !available ? 'Out of stock or reserved in another cart'
         : `Only ${available} available${current || others ? ' — already in your cart' : ''}${available >= 10 ? ' (limit 10 per order)' : ''}`;
-      const data = { quantity: wanted, expiresAt: new Date(Date.now() + HOLD_MS) };
+      const data = { quantity: wanted, reservedUntil: new Date(Date.now() + HOLD_MS) };
       await tx.cartItem.upsert({ where: { userId_productId_size: { userId: u.userId, productId, size } }, create: { userId: u.userId, productId, size, ...data }, update: data });
     }, { maxWait: 10_000, timeout: 15_000 });
     return error ? fail(error, 409) : NextResponse.json({ ok: true });

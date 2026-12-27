@@ -2,8 +2,6 @@ import './globals.css';
 import Link from 'next/link';
 import { getContent, policies } from '@/lib/content';
 export const revalidate = 60;
-import type { Metadata } from 'next';
-// The favicon comes from src/app/icon.svg automatically
 export const metadata = {
   title: 'Srini Jewellery',
   description: 'Gold and diamond jewellery with appointment booking',

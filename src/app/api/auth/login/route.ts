@@ -11,7 +11,7 @@ export async function POST(req: Request) {
     const key = String(email).toLowerCase();
     if (!(await allowLogin(key, req))) return fail('Too many attempts. Try again in 15 minutes.', 429);
     const u = await prisma.user.findUnique({ where: { email: String(email).toLowerCase() } });
-    if (!u || !(await compare(password, u.password))) return fail('Invalid credentials', 401);
+    if (!u || !u.password || !(await compare(password, u.password))) return fail('Invalid credentials', 401);
     await clearLogin(key);
     const token = generateToken({ userId: u.id, role: u.role, email: u.email });
     return NextResponse.json({ user: { id: u.id, name: u.name, email: u.email, role: u.role }, token });

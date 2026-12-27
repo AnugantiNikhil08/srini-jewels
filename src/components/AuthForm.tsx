@@ -1,10 +1,12 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { nextPage } from '@/lib/session';
-export default function AuthForm({ admin = false }) {
-  const [join, setJoin] = useState(false);
+export default function AuthForm({ admin = false, signup = false }) {
+  const [join, setJoin] = useState(signup);
   const [msg, setMsg] = useState('');
-  useEffect(() => { if (new URLSearchParams(location.search).get('reason') === 'cart') setMsg('Please login to add items to your cart'); }, []);
+  useEffect(() => { if (new URLSearchParams(location.search).get('reason') === 'cart') setMsg('Please login to add items to your cart');
+    const error = new URLSearchParams(location.search).get('error');
+    if (error) setMsg({ google_setup: 'Google sign-in is not set up yet.', google_admin: 'Admins sign in with email and password.' }[error] || 'Google sign-in did not complete. Try again.'); }, []);
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const res = await fetch(`/api/auth/${join ? 'register' : 'login'}`, { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.currentTarget) as any)) });
@@ -22,6 +24,7 @@ export default function AuthForm({ admin = false }) {
       <input name="password" type="password" placeholder="Password" aria-label="Password" required minLength={join ? 8 : 1} className="input-field" />
       <button className="btn-primary w-full">{join ? 'Create account' : 'Sign in'}</button>
       {!admin && <button type="button" className="underline text-sm" onClick={() => setJoin(!join)}>{join ? 'I already have an account' : 'Create a new account'}</button>}
+      {!admin && <button type="button" className="btn-outline w-full" onClick={() => { location.href = `/api/auth/google?callbackUrl=${encodeURIComponent(new URLSearchParams(location.search).get('callbackUrl') || '/orders')}`; }}>Continue with Google</button>}
       <a href="/reset" className="block underline text-sm">Forgot password?</a>
       <p role="alert">{msg}</p>
     </form>

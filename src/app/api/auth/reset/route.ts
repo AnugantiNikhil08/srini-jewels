@@ -11,7 +11,7 @@ export async function POST(req: Request) {
     const id = (decode(String(token)) as any)?.id;
     const u = id ? await prisma.user.findUnique({ where: { id: String(id) } }) : null;
     try { verify(String(token), process.env.JWT_SECRET + u!.password); } catch { return fail('This link is invalid or has expired'); }
-    await prisma.user.update({ where: { id: u!.id }, data: { password: await hash(password, 12) } });
+    await prisma.user.update({ where: { id: u!.id }, data: { password: await hash(password, 12), emailProvenAt: new Date() } });
     await clearLogin(u!.email);
     return NextResponse.json({ message: 'Password changed. You can sign in now.' });
   } catch (e) { return handle(e); }

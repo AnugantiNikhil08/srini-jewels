@@ -8,7 +8,7 @@ export async function POST(req: Request) {
   try {
     const email = String((await req.json()).email || '').toLowerCase();
     if (!email) return fail('Enter your email');
-    const site = process.env.SITE_URL, key = process.env.RESEND_API_KEY, debug = process.env.MAIL_DEBUG === '1';
+    const site = process.env.SITE_URL || process.env.NEXT_PUBLIC_APP_URL, key = process.env.RESEND_API_KEY, debug = process.env.MAIL_DEBUG === '1';
     if (!site || (!key && !debug)) return fail('Password reset email is not set up yet. Please contact the store.', 503);
     if (!(await allowLogin(`reset:${email}`, req))) return fail('Too many requests. Try again in 15 minutes.', 429);
     const u = await prisma.user.findUnique({ where: { email } });

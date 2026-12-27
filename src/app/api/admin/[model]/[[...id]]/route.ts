@@ -72,7 +72,7 @@ async function run(req: Request, { params: { model, id } }: C) {
       if (req.method === 'POST') await db.create({ data }); else await db.update({ where, data });
       if (old && data.status && data.status !== old.status) await sendMail(old.customerEmail, `Update on ${old.orderNumber || old.bookingId}`, `Status is now: ${data.status}.` + (data.status === 'Shipped' && data.trackingNumber ? ` ${data.courierName}: ${data.trackingNumber} ${data.trackingUrl || ''}` : ''));
     }
-    if (model === 'product') { revalidateTag('products'); revalidatePath('/', 'layout'); }
+    if (model === 'product' || model === 'order') { revalidateTag('products'); revalidatePath('/', 'layout'); }
     return NextResponse.json({ ok: true });
   } catch (e: any) { return e?.name === 'PrismaClientValidationError' ? fail('A required field is missing or invalid') : handle(e); }
 }

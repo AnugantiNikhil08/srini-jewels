@@ -19,3 +19,7 @@ CREATE TABLE IF NOT EXISTS "CartItem" (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS "CartItem_userId_productId_size_key" ON "CartItem"("userId", "productId", "size");
 CREATE INDEX IF NOT EXISTS "CartItem_productId_expiresAt_idx" ON "CartItem"("productId", "expiresAt");
+ALTER TABLE "User" ALTER COLUMN "password" DROP NOT NULL;
+ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "image" TEXT;
+ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "emailProvenAt" TIMESTAMP(3);
+ALTER TABLE "CustomerProfile" ADD COLUMN IF NOT EXISTS "state" TEXT;

@@ -3,7 +3,7 @@ import StockBadge from './Stock';
 type Card = { id: string; name: string; category: string; price: unknown; imageUrls: string[] };
 export default function ProductCard({ p }: { p: Card }) {
   return (
-    <Link href={`/product/${p.id}`} className="card overflow-hidden block">
+    <Link prefetch={true} href={`/product/${p.id}`} className="card overflow-hidden block">
       <div className="aspect-square bg-[#EFE8DC]">
         {p.imageUrls[0] && <img src={p.imageUrls[0]} alt={p.name} loading="lazy" decoding="async" className="w-full h-full object-cover" />}
       </div>

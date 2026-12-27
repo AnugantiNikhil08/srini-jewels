@@ -21,14 +21,14 @@ export async function lockAvailable(tx: Prisma.TransactionClient, productId: str
   await tx.$queryRaw`SELECT id FROM "Product" WHERE id = ${productId} FOR UPDATE`;
   const p = await tx.product.findUnique({ where: { id: productId } });
   if (!p || p.isOutOfStock) return { p, available: 0 };
-  const held = await tx.cartItem.aggregate({ where: { productId, userId: { not: userId }, expiresAt: { gt: new Date() } }, _sum: { quantity: true } });
+  const held = await tx.cartItem.aggregate({ where: { productId, userId: { not: userId }, reservedUntil: { gt: new Date() } }, _sum: { quantity: true } });
   return { p, available: Math.max(0, p.stockQuantity - (held._sum.quantity || 0)) };
 }
 export async function availability(ids: string[], userId = '') {
   await sweep();
   const [products, carts, unpaid, own] = await Promise.all([
     prisma.product.findMany({ where: { id: { in: ids } }, select: { id: true, stockQuantity: true, isOutOfStock: true } }),
-    prisma.cartItem.groupBy({ by: ['productId'], where: { productId: { in: ids }, userId: { not: userId }, expiresAt: { gt: new Date() } }, _sum: { quantity: true } }),
+    prisma.cartItem.groupBy({ by: ['productId'], where: { productId: { in: ids }, userId: { not: userId }, reservedUntil: { gt: new Date() } }, _sum: { quantity: true } }),
     prisma.orderItem.findMany({ where: { productId: { in: ids }, order: { status: 'Pending', paymentMethod: 'Online', paidAt: null } }, select: { productId: true } }),
     prisma.cartItem.groupBy({ by: ['productId'], where: { productId: { in: ids }, userId }, _sum: { quantity: true } }),
   ]);

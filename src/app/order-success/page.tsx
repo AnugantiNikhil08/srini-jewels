@@ -18,7 +18,7 @@ export default function OrderSuccess() {
   const unpaid = o.paymentMethod === 'Online' && !o.paidAt;
   return (
     <div className="my-8 max-w-xl space-y-4">
-      <h2>{unpaid ? 'Order placed, payment pending' : 'Order placed'}</h2>
+      <h2>{o.status === 'Cancelled' ? (o.refundStatus ? 'Order cancelled, refund pending' : 'Order cancelled') : unpaid ? 'Order placed, payment pending' : 'Order placed'}</h2>
       <p className="whitespace-pre-line">{text}</p>
       {phone && <a className="btn-primary" target="_blank" rel="noreferrer" href={`https://wa.me/${phone}?text=${encodeURIComponent(text)}`}>Order details on WhatsApp</a>}
       <p><Link href="/orders" className="underline">View My Orders</Link></p>

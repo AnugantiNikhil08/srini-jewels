@@ -12,8 +12,9 @@ export function toWhatsAppNumber(raw: string | null | undefined) {
 
 export async function sendWhatsAppConfirmation(orderId: string): Promise<void> {
   try {
-    const { WHATSAPP_API_URL: url, WHATSAPP_API_KEY: key, WHATSAPP_FROM_NUMBER: from, SITE_URL: site = '' } = process.env;
-    const missing = [['WHATSAPP_API_URL', url], ['WHATSAPP_API_KEY', key], ['SITE_URL', site]].filter(([, v]) => !v).map(([k]) => k);
+    const { WHATSAPP_API_URL: url, WHATSAPP_API_KEY: key, WHATSAPP_FROM_NUMBER: from, SITE_URL, NEXT_PUBLIC_APP_URL } = process.env;
+    const site = SITE_URL || NEXT_PUBLIC_APP_URL || '';
+    const missing = [['WHATSAPP_API_URL', url], ['WHATSAPP_API_KEY', key], ['SITE_URL or NEXT_PUBLIC_APP_URL', site]].filter(([, v]) => !v).map(([k]) => k);
     if (!url || !key) return err(`not sent, missing: ${missing.join(', ')}`);
     if (missing.length) err(`warning, missing: ${missing.join(', ')}`);
     const o = await prisma.order.findUnique({ where: { id: orderId }, include: { orderItems: true, user: { select: { customerProfile: { select: { phone: true } } } } } });

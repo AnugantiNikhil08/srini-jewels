@@ -19,8 +19,10 @@ model User {
   id                        String        @id @default(uuid())
   name                      String?
   email                     String        @unique
-  password                  String        // hashed password
+  password                  String?       // hashed password
   role                      String        @default("customer") // "customer" | "admin"
+  image                     String?
+  emailProvenAt             DateTime?
   emailVerified             DateTime?     @default(now())
   createdAt                 DateTime      @default(now())
   updatedAt                 DateTime      @default(now()) @updatedAt
@@ -38,6 +40,7 @@ model CustomerProfile {
   phone              String?
   address            String?
   city               String?
+  state              String?
   postalCode         String?
   wishlist           String[]  // product IDs
   totalSpent         Decimal   @default(0)
@@ -206,10 +209,10 @@ model CartItem {
   productId String
   size      String   @default("") @db.VarChar(20)
   quantity  Int
-  expiresAt DateTime
+  reservedUntil DateTime @map("expiresAt")
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
 
   @@unique([userId, productId, size])
-  @@index([productId, expiresAt])
+  @@index([productId, reservedUntil])
 }
