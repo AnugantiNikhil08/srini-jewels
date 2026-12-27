@@ -26,6 +26,8 @@ export default function Admin() {
     const form = e.currentTarget;
     const body: any = Object.fromEntries(new FormData(form) as any);
     form.querySelectorAll<HTMLInputElement>('input[type=checkbox]').forEach((c) => (body[c.name] = c.checked));
+    const qty = form.querySelector<HTMLInputElement>('input[name=stockQuantity]');
+    if (method === 'PUT' && qty && qty.value === qty.defaultValue) delete body.stockQuantity;
     if (await call(url, method, body)) { if (tab !== 'rates') await load(); setMsg('Saved. Refresh the site to see it.'); }
   }
   const input = (name: string, type: string, value: any) => type === 'images' || name.endsWith('_image') ? (

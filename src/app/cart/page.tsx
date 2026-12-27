@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { signedIn, goLogin } from '@/lib/session';
 import { authHeaders } from '@/lib/session-api';
 declare const Razorpay: any;
@@ -23,9 +23,20 @@ export default function Cart() {
       load();
     })();
   }, [load]);
-  async function change(url: string, method: string, body?: object) {
-    const r = await api(url, method, body);
-    setMsg(r.ok ? '' : (await r.json()).error); load();
+  // Changes show at once and are saved one after another in the background
+  const queue = useRef(Promise.resolve());
+  const [pending, setPending] = useState(0);
+  const waiting = useRef(0);
+  function change(next: any[], url: string, method: string, body?: object) {
+    setItems(next); setMsg(''); setPending(++waiting.current);
+    queue.current = queue.current.then(async () => {
+      try {
+        const r = await api(url, method, body);
+        if (!r.ok) setMsg((await r.json()).error);
+      } catch { setMsg('Could not save the change.'); }
+      setPending(--waiting.current);
+      if (!waiting.current) await load().catch(() => {});
+    });
   }
   async function checkout(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault(); if (!signedIn()) return goLogin();
@@ -59,8 +70,8 @@ export default function Cart() {
           <span className="mr-auto">{i.product.name}{i.size && `, size ${i.size}`}<br />{money(Number(i.product.price))}
             <span className="block text-xs">{new Date(i.expiresAt) > new Date() ? `Held until ${new Date(i.expiresAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}` : 'Hold expired. Others can now buy this.'}</span></span>
           <input type="number" min={1} max={10} aria-label={`Quantity of ${i.product.name}`} value={i.quantity} className="input-field !w-20"
-            onChange={(e) => +e.target.value >= 1 && change('/api/cart', 'POST', { productId: i.productId, size: i.size, quantity: Math.floor(+e.target.value) })} />
-          <button className="underline" onClick={() => change(`/api/cart?id=${i.id}`, 'DELETE')}>Remove</button>
+            onChange={(e) => { const quantity = Math.floor(+e.target.value); if (quantity >= 1) change(items.map((x) => (x.id === i.id ? { ...x, quantity } : x)), '/api/cart', 'POST', { productId: i.productId, size: i.size, quantity }); }} />
+          <button className="underline" onClick={() => change(items.filter((x) => x.id !== i.id), `/api/cart?id=${i.id}`, 'DELETE')}>Remove</button>
         </div>
       ))}
       {items && items.length > 0 ? (
@@ -71,7 +82,7 @@ export default function Cart() {
           ))}
           <label className="block text-sm">Payment<select name="paymentMethod" className="input-field"><option>Cash on Delivery</option><option value="Online">Pay online (UPI, card, net banking)</option></select></label>
           <p className="text-xs">By ordering you agree to receive order updates on WhatsApp.</p>
-          <button disabled={busy} className="btn-primary">Place order</button>
+          <button disabled={busy || pending > 0} className="btn-primary">Place order</button>
         </form>
       ) : <p>{items ? 'Your cart is empty.' : 'Loading…'}</p>}
       <p role="status">{msg}</p>

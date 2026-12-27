@@ -1,3 +1,4 @@
+import { refreshStockPages } from '@/lib/revalidate';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { getContent } from '@/lib/content';
@@ -70,7 +71,8 @@ export async function POST(req: Request) {
       const gstAmount = Math.round((subtotal - discount) * (Number((await getContent()).gst_rate) || 0) / 100);
       await tx.cartItem.deleteMany({ where: { userId: u.userId, productId: { in: items.map((i) => i.productId) } } });
       return tx.order.create({ data: { orderNumber: `ORD-${Date.now()}-${Math.floor(Math.random() * 1000)}`, userId: u.userId, customerName, customerEmail, customerPhone, deliveryAddress, paymentMethod, notes, subtotal, gstAmount, discount, couponCode, totalAmount: subtotal - discount + gstAmount, orderItems: { create: lines } }, include: { orderItems: true } });
-    });
+    }, { maxWait: 10_000, timeout: 20_000 });
+    refreshStockPages();
     let razorpay;
     if (paymentMethod === 'Online') {
       const amount = Math.round(Number(order.totalAmount) * 100);

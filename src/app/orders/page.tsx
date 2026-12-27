@@ -14,8 +14,11 @@ export default function MyOrders() {
   useEffect(() => { load(); }, [load]);
   async function cancel(o: any) {
     if (!confirm(`Cancel order ${o.orderNumber}?`)) return;
+    const before = orders;
+    setOrders(orders!.map((x) => (x.id === o.id ? { ...x, status: 'Cancelled' } : x))); setMsg('Cancelling…');
     const r = await fetch('/api/orders/cancel', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ orderId: o.id }) });
-    setMsg(r.ok ? 'Order cancelled.' : (await r.json()).error); load();
+    if (!r.ok) { setOrders(before); setMsg((await r.json()).error); } else setMsg('Order cancelled.');
+    load();
   }
   return (
     <div className="my-8 space-y-4 max-w-3xl">

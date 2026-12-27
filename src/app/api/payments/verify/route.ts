@@ -1,3 +1,4 @@
+import { refreshStockPages } from '@/lib/revalidate';
 import { NextResponse } from 'next/server';
 import { createHmac, timingSafeEqual } from 'crypto';
 import { fail, handle } from '@/lib/auth';
@@ -9,6 +10,7 @@ export async function POST(req: Request) {
     const got = Buffer.from(String(b.razorpay_signature));
     if (!secret || got.length !== want.length || !timingSafeEqual(got, want)) return fail('Payment could not be verified');
     await markPaid(String(b.razorpay_order_id));
+    refreshStockPages();
     return NextResponse.json({ ok: true });
   } catch (e) { return handle(e); }
 }

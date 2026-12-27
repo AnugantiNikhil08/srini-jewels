@@ -1,4 +1,4 @@
-# Srini Jewellery
+# Aura Jewellery
 
 ## Start it
 1. Install Node.js 20 or 22 (nodejs.org) and Docker Desktop (docker.com). Start Docker Desktop.

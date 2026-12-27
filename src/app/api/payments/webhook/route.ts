@@ -1,3 +1,4 @@
+import { refreshStockPages } from '@/lib/revalidate';
 import { NextResponse } from 'next/server';
 import { createHmac, timingSafeEqual } from 'crypto';
 import { fail, handle } from '@/lib/auth';
@@ -12,7 +13,7 @@ export async function POST(req: Request) {
     if (!secret || got.length !== want.length || !timingSafeEqual(got, want)) return fail('Bad signature');
     const e = JSON.parse(raw);
     const ref = e.event === 'order.paid' ? e.payload?.order?.entity?.id : null;
-    if (ref) await markPaid(ref);
+    if (ref) { await markPaid(ref); refreshStockPages(); }
     return NextResponse.json({ ok: true });
   } catch (e) { return handle(e); }
 }

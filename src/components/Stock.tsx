@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { authHeaders } from '@/lib/session-api';
-type Info = { available: number; reserved: boolean };
+type Info = { available: number; reserved: boolean; inCart: number };
 // All badges on a page share one request
 let queue: { id: string; done: (i?: Info) => void }[] = [];
 function load(id: string, done: (i?: Info) => void) {

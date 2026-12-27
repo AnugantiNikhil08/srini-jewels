@@ -5,9 +5,11 @@ export function signedIn() {
     return JSON.parse(atob(part)).exp * 1000 > Date.now();
   } catch { return false; }
 }
-export const goLogin = () => { location.href = `/login?next=${encodeURIComponent(location.pathname)}`; };
+export const goLogin = (why?: 'cart') => {
+  location.href = `/login?callbackUrl=${encodeURIComponent(location.pathname)}${why ? `&reason=${why}` : ''}`;
+};
 // Only return to pages on this site
 export function nextPage(fallback: string) {
-  const u = new URL(new URLSearchParams(location.search).get('next') || fallback, location.origin);
+  const u = new URL(new URLSearchParams(location.search).get('callbackUrl') || new URLSearchParams(location.search).get('next') || fallback, location.origin);
   return u.origin === location.origin ? u.href : fallback;
 }

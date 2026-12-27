@@ -1,9 +1,10 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { nextPage } from '@/lib/session';
 export default function AuthForm({ admin = false }) {
   const [join, setJoin] = useState(false);
   const [msg, setMsg] = useState('');
+  useEffect(() => { if (new URLSearchParams(location.search).get('reason') === 'cart') setMsg('Please login to add items to your cart'); }, []);
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const res = await fetch(`/api/auth/${join ? 'register' : 'login'}`, { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.currentTarget) as any)) });
