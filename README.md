@@ -1,4 +1,4 @@
-# Aura Jewellery
+# Srini Jewellery
 
 ## Start it
 1. Install Node.js 20 or 22 (nodejs.org) and Docker Desktop (docker.com). Start Docker Desktop.
@@ -10,9 +10,6 @@
 7. `npm run dev`, then open http://localhost:3000
 
 No Docker? Create a free PostgreSQL database (for example on Neon), put its connection string in `DATABASE_URL`, and skip step 5.
-
-Admin login (API only): admin@aura.com / Admin@123. The sample customers use the same password.
-Change or delete these accounts before going live.
 
 ## Folders
 - src/app: pages and API routes
